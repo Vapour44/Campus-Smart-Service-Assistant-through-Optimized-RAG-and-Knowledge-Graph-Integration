@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UKM Academic Assistant</title>
+    <link rel="icon" href="{{ url_for('favicon') }}" type="image/x-icon">
+    <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}">
+    <script src="{{ url_for('static', path='/chat.js') }}" defer></script>
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <div class="wordmark" aria-hidden="true">UKM</div>
+            <div class="brand">
+                <div class="brand-name">Campus Smart Service Assistant</div>
+                <div class="brand-detail">FTSM &amp; Undergraduate Academic Regulations</div>
+            </div>
+            <div class="language-control">
+                <label for="language">Answer language</label>
+                <select id="language">
+                    <option value="auto">Auto</option>
+                    <option value="en">English</option>
+                    <option value="ms">Bahasa Melayu</option>
+                </select>
+            </div>
+        </div>
+    </header>
+    <main class="workspace">
+        <div class="page-heading">
+            <div>
+                <h1>Academic Assistant</h1>
+                <p>Ask questions and explore the supporting academic evidence.</p>
+            </div>
+            <span class="config"><span class="status-dot"></span> Configuration A <span class="config-divider">/</span> Dense retrieval</span>
+        </div>
+        <div class="columns">
+            <section class="chat-panel" aria-labelledby="chat-heading">
+                <div class="panel-header">
+                    <h2 id="chat-heading">Conversation</h2>
+                    <span class="subtle">Student chat</span>
+                </div>
+                <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions">
+                    <div class="welcome" id="welcome">
+                        <div class="welcome-mark" aria-hidden="true">UKM</div>
+                        <h2>How can I help you?</h2>
+                        <p>Ask an academic question in English or Bahasa Melayu. Answers are grounded in approved documents and include source citations when evidence is available.</p>
+                        <div class="topics" aria-label="Supported academic topics">
+                            <span>Courses &amp; credits</span><span>Prerequisites</span><span>Programme requirements</span><span>Academic regulations</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="notice" class="notice" role="status" hidden></div>
+                <form id="question-form" class="composer">
+                    <label for="query">Your question</label>
+                    <textarea id="query" name="query" maxlength="500" rows="3" placeholder="Ask about an undergraduate course, prerequisite or regulation…" required></textarea>
+                    <div class="composer-footer">
+                        <span class="subtle" id="counter">0 / 500 characters</span>
+                        <button id="send" type="submit">Send question <span aria-hidden="true">↗</span></button>
+                    </div>
+                </form>
+            </section>
+            <aside class="sources-panel" id="sources-panel" aria-labelledby="sources-heading">
+                <div class="panel-header"><h2 id="sources-heading">Source citations</h2><span id="source-count" class="count">0</span></div>
+                <div id="sources" class="sources">
+                    <div class="sources-empty"><div class="document-icon" aria-hidden="true"></div><p>Source documents will appear here after an answer.</p></div>
+                </div>
+                <div class="scope"><h3>Academic scope</h3><p>Courses, prerequisites, programmes, graduation requirements, regulations and academic administration.</p><p class="subtle">Library, accommodation, fees and transactions are outside the current scope.</p></div>
+            </aside>
+        </div>
+        <footer>Development prototype <span aria-hidden="true">·</span> BGE-M3 + ChromaDB + DeepSeek Flash</footer>
+    </main>
+</body>
+</html>
