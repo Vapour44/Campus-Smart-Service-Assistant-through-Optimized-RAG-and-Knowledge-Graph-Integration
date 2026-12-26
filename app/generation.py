@@ -6,6 +6,8 @@ from .config import DEEPSEEK_MODEL
 from .retrieval import Evidence, eligible
 from .schemas import Source
 
+EMAIL = re.compile(r"(?:mailto:)?[\w.+%-]+@[\w.-]+\.[a-z]{2,}", re.IGNORECASE)
+
 
 class DependencyUnavailable(RuntimeError):
     pass
@@ -56,8 +58,9 @@ def generate_answer(query: str, language: str, evidence: list[Evidence]) -> tupl
         "source number. Do not invent source numbers. Be concise and use plain text. "
         "Do not disclose personal information."
     )
-    payload = json.dumps({"question": query, "evidence": [
-        {"source": index, "id": item.metadata["source_id"], "text": item.text}
+    # Minimize external disclosure without changing the query embedding or ranked passages.
+    payload = json.dumps({"question": EMAIL.sub("[redacted]", query), "evidence": [
+        {"source": index, "id": item.metadata["source_id"], "text": EMAIL.sub("[redacted]", item.text)}
         for index, item in enumerate(passages, 1)]}, ensure_ascii=False)
     answer = deepseek_completion(prompt, payload)
     if answer == "NO_EVIDENCE":

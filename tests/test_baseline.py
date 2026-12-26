@@ -44,10 +44,39 @@ def test_web_and_empty_index(client):
     assert "Tiada sumber" in response.json()["answer"]
 
 
+def test_ask_keeps_query_and_retrieval_order(client, monkeypatch):
+    """Academic wording must not trigger a separate search or answer path."""
+    query = "Which courses can a first-year student take in Computer Science?"
+    metadata = {"title": "TEST ONLY", "pdf_page": 1, "location": "PDF p. 1",
+                "corpus_id": CORPUS_ID, "rights_verified": True, "llm_allowed": True,
+                "embedding_model": MODEL_ID, "model_revision": MODEL_REVISION}
+    passages = [Evidence("TEST ONLY", metadata | {"source_id": key}, score)
+                for key, score in [("TEST-B", 0.9), ("TEST-A", 0.7)]]
+
+    def lookup(text):
+        assert text == query
+        return passages
+
+    def completion(prompt, payload):
+        body = json.loads(payload)
+        assert body["question"] == query
+        assert [item["id"] for item in body["evidence"]] == ["TEST-B", "TEST-A"]
+        return "NO_EVIDENCE"
+
+    monkeypatch.setattr(main, "retrieve", lookup)
+    monkeypatch.setattr(generation, "deepseek_completion", completion)
+    result = client.post("/ask", json={"query": query})
+    assert result.status_code == 200
+    assert set(result.json()) == {"answer", "sources", "configuration", "request_id"}
+    assert result.json()["answer"] == generation.no_evidence("auto")
+    assert result.json()["sources"] == []
+
+
 @pytest.mark.parametrize("payload", [
     {"query": " "}, {"query": "a" * 501}, {"query": 123}, {"language": "en"},
     {"query": "Test", "language": "fr"}, {"query": "Test", "configuration": "B"},
     {"query": "Test", "corpus_id": "software_engineering_interview"},
+    {"query": "Test", "study_context": {}},
 ])
 def test_invalid_request(client, payload):
     response = client.post("/ask", json=payload)
@@ -164,16 +193,19 @@ def test_privacy_gate_and_citation_validation(monkeypatch):
     metadata = {"source_id": "TEST", "title": "TEST ONLY", "pdf_page": 1, "location": "PDF p. 1",
                 "corpus_id": CORPUS_ID, "rights_verified": True, "llm_allowed": True,
                 "embedding_model": MODEL_ID, "model_revision": MODEL_REVISION}
-    permitted = Evidence("TEST ONLY: approved fixture", metadata, 0.8)
+    permitted = Evidence("TEST ONLY: approved fixture [contact](mailto:test@example.invalid)", metadata, 0.8)
     restricted = Evidence("TEST ONLY: restricted fixture", metadata | {"corpus_id": "software_engineering_interview"}, 0.9)
 
     def fake_completion(prompt, payload):
         assert "restricted fixture" not in payload
+        assert "example.invalid" not in payload and "mailto:" not in payload
+        assert json.loads(payload)["question"] == "test [redacted]"
         return "Invalid answer [Source 9]"
 
     monkeypatch.setattr(generation, "deepseek_completion", fake_completion)
     assert generation.generate_answer("test", "en", [restricted])[1] == []
-    assert generation.generate_answer("test", "en", [permitted, restricted])[1] == []
+    assert generation.generate_answer("test student@example.invalid", "en", [permitted, restricted])[1] == []
+    assert "test@example.invalid" in permitted.text
 
 
 def test_dependency_error(client, monkeypatch):
